@@ -187,6 +187,15 @@ function markSeen(key) { try { sessionStorage.setItem(key, '1'); } catch (e) { /
             if (!t) return;
             t.markers.forEach(m => {
                 m.p = Math.min(1, Math.max(0, (m.sec.offsetTop - 90) / ms));
+            });
+            // the last sections all sit inside the final screen, so their raw positions pile up
+            // on the finish line; walk back from the end and keep a minimum gap between turns
+            let ceiling = 0.985;
+            for (let i = t.markers.length - 1; i >= 0; i--) {
+                t.markers[i].p = Math.min(t.markers[i].p, ceiling);
+                ceiling = t.markers[i].p - 0.04;
+            }
+            t.markers.forEach(m => {
                 const pt = t.path.getPointAtLength(m.p * t.len);
                 m.dot.setAttribute('cx', pt.x);
                 m.dot.setAttribute('cy', pt.y);
@@ -388,32 +397,36 @@ const modalBox = modal ? modal.querySelector('.modal-box') : null;
 let modalOrigin = null;   // the card the modal grew out of
 let modalAnim = null;
 
-// FLIP: transform that maps the modal box onto the origin card's rectangle
-function boxToRect(rect) {
+// The box grows from the side the clicked card is on: transform-origin = card centre
+// (in box coordinates) + a uniform scale, so text never stretches.
+function originFrom(card) {
+    if (!card || !card.isConnected) return 'center';
+    const c = card.getBoundingClientRect();
     const b = modalBox.getBoundingClientRect();
-    return `translate(${rect.left - b.left}px, ${rect.top - b.top}px) scale(${rect.width / b.width}, ${rect.height / b.height})`;
+    return `${c.left + c.width / 2 - b.left}px ${c.top + c.height / 2 - b.top}px`;
 }
+
+const FOCUSABLE = 'a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 function openModal(title, html, origin) {
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
-    modalBody.scrollTop = 0;
     modalBox.scrollTop = 0;
     modalOrigin = origin || null;
+
+    // clear anything left over from a previous close before showing again
+    if (modalBox.getAnimations) modalBox.getAnimations().forEach(a => a.cancel());
+
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
 
-    if (modalBox.getAnimations) modalBox.getAnimations().forEach(a => a.cancel());
-    modalAnim = null;
     if (!reducedMotion && modalBox.animate) {
-        const from = modalOrigin && modalOrigin.isConnected
-            ? boxToRect(modalOrigin.getBoundingClientRect())
-            : 'translateY(14px) scale(0.985)';
-        // under ~400ms keeps it feeling instant (Doherty threshold)
+        modalBox.style.transformOrigin = originFrom(modalOrigin);
+        // ~260ms: well under the ~400ms where it stops feeling instant
         modalAnim = modalBox.animate(
-            [{ transform: from, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
-            { duration: 300, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }
+            [{ transform: 'scale(0.9)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+            { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }
         );
     }
     modal.querySelector('.modal-close').focus({ preventScroll: true });
@@ -421,30 +434,37 @@ function openModal(title, html, origin) {
 
 function closeModal() {
     if (!modal.classList.contains('active')) return;
-    const finish = () => {
-        modal.classList.remove('active');
-        modal.setAttribute('aria-hidden', 'true');
-        document.body.classList.remove('modal-open');
-        if (modalOrigin && modalOrigin.isConnected) {
-            const btn = modalOrigin.querySelector('.project-more, .xp-more');
-            if (btn) btn.focus({ preventScroll: true });
-        }
-        modalAnim = null;
-    };
-    if (modalAnim) modalAnim.cancel();
-    if (!reducedMotion && modalBox.animate && modalOrigin && modalOrigin.isConnected) {
+
+    // One motion: the overlay fades (CSS, 0.2s) while the box settles back toward the card.
+    // The held end frame is harmless: the modal is hidden, and the next open cancels it.
+    if (modalBox.getAnimations) modalBox.getAnimations().forEach(a => a.cancel());
+    if (!reducedMotion && modalBox.animate) {
+        modalBox.style.transformOrigin = originFrom(modalOrigin);
         modalAnim = modalBox.animate(
-            [{ transform: 'none', opacity: 1 }, { transform: boxToRect(modalOrigin.getBoundingClientRect()), opacity: 0 }],
-            { duration: 220, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+            [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.94)', opacity: 0 }],
+            { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
         );
-        modalAnim.onfinish = () => {
-            const a = modalAnim;
-            finish();
-            if (a) a.cancel(); // drop the held "collapsed" frame so the next open starts clean
-        };
-    } else {
-        finish();
     }
+
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    if (modalOrigin && modalOrigin.isConnected) {
+        const btn = modalOrigin.querySelector('.project-more, .xp-more');
+        if (btn) btn.focus({ preventScroll: true });
+    }
+}
+
+// keep Tab inside the open dialog
+if (modal) {
+    modal.addEventListener('keydown', e => {
+        if (e.key !== 'Tab' || !modal.classList.contains('active')) return;
+        const items = [...modalBox.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
 }
 
 if (modal) {

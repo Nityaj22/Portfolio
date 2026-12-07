@@ -390,3 +390,20 @@ details[open] > summary .chev { transform: translateY(15%) rotate(225deg); color
 @media (prefers-reduced-motion: reduce) {
     .hero .hero-status { opacity: 1; transform: none; transition: none; }
 }
+
+/* ---------- Polish ---------- */
+
+/* featured screenshots are charts: show the whole chart instead of cropping titles and axes */
+.feat-media { background: #fff; }
+.feat-media img { object-fit: contain; padding: 0.6rem; }
+
+/* driver card: "most recent" and "seeking" already sit right beside it in the hero */
+.dc-row--dup { display: none; }
+
+/* phone track bar: solid so page text doesn't show through while scrolling */
+@media (max-width: 1339.98px) {
+    .track-top {
+        background: rgba(245, 245, 242, 0.94);
+        border-bottom: 1px solid var(--line);
+    }
+}
