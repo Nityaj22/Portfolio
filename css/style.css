@@ -840,8 +840,8 @@ button { font-family: inherit; cursor: pointer; }
     /* optical end padding: add back what the round cap eats so it reads as 0.75rem */
     padding: 0.3rem calc(0.75rem + var(--pill-r) * var(--pi-trim));
     border-radius: 50px;
-    border: 1px solid var(--line);
-    color: var(--ink-soft);
+    border: 1px solid var(--ink);
+    color: var(--ink);
     background: var(--paper);
     transition: all 0.15s ease;
 }

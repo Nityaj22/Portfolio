@@ -125,7 +125,7 @@
 .offclock-strip li {
     display: inline-flex; align-items: baseline; gap: 0.6rem;
     --pill-r: 1.3rem;
-    background: #fff; border: 1px solid var(--line); border-radius: 999px;
+    background: #fff; border: 1px solid var(--ink); border-radius: 999px;
     padding: 0.55rem calc(0.8rem + var(--pill-r) * var(--pi-trim));
     font-size: 0.9rem; color: var(--ink-soft);
 }
