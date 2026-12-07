@@ -4,13 +4,13 @@
    ============================================================ */
 
 :root {
-    --paper: #F7F6F0;
-    --paper-deep: #EFEDE4;
+    --paper: #F5F5F2;
+    --paper-deep: #EBEBE6;
     --ink: #16191E;
     --ink-soft: #3A4048;
     --muted: #6A7280;
-    --grid: #E3E1D6;
-    --line: #D8D5C8;
+    --grid: #E4E4DE;
+    --line: #D6D6CF;
     --papaya: #F25912;
     --papaya-soft: #FCE4D6;
 
@@ -26,6 +26,8 @@
 
     --maxw: 1060px;
     --radius: 10px;
+    --radius-sm: 6px;
+    --pi-trim: calc(1 - pi / 4); /* share of a pill's end cap the curve removes */
     --shadow: 0 10px 30px rgba(22, 25, 30, 0.08);
     --rail-w: 110px; /* desktop racing-line gutter */
 }
@@ -228,7 +230,7 @@ button { font-family: inherit; cursor: pointer; }
     position: sticky;
     top: 0;
     z-index: 100;
-    background: rgba(247, 246, 240, 0.9);
+    background: rgba(245, 245, 242, 0.92);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
 }
@@ -738,7 +740,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .project:hover {
-    transform: translateY(-5px);
     box-shadow: var(--shadow);
     border-color: var(--ink);
 }
@@ -817,12 +818,7 @@ button { font-family: inherit; cursor: pointer; }
     gap: 1.3rem;
 }
 
-.skill-group {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 1.4rem 1.5rem;
-}
+.skill-group { padding: 0.2rem 0 0.4rem; }
 
 .skill-group-title {
     font-family: var(--mono);
@@ -839,8 +835,10 @@ button { font-family: inherit; cursor: pointer; }
 .pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 
 .pill {
+    --pill-r: 1rem; /* ≈ half the pill's height */
     font-size: 0.84rem;
-    padding: 0.3rem 0.75rem;
+    /* optical end padding: add back what the round cap eats so it reads as 0.75rem */
+    padding: 0.3rem calc(0.75rem + var(--pill-r) * var(--pi-trim));
     border-radius: 50px;
     border: 1px solid var(--line);
     color: var(--ink-soft);
@@ -848,7 +846,6 @@ button { font-family: inherit; cursor: pointer; }
     transition: all 0.15s ease;
 }
 
-.pill:hover { border-color: var(--ink); color: var(--ink); transform: translateY(-2px); }
 
 .pill--hot {
     background: var(--papaya-soft);
@@ -1046,8 +1043,7 @@ button { font-family: inherit; cursor: pointer; }
 .modal-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(22, 25, 30, 0.45);
-    backdrop-filter: blur(3px);
+    background: rgba(22, 25, 30, 0.55);
 }
 
 .modal-box {
@@ -1059,11 +1055,8 @@ button { font-family: inherit; cursor: pointer; }
     max-height: 86vh;
     overflow-y: auto;
     box-shadow: 0 30px 70px rgba(22, 25, 30, 0.3);
-    transform: translateY(14px) scale(0.985);
-    transition: transform 0.2s ease;
+    transform-origin: top left;
 }
-
-.modal.active .modal-box { transform: translateY(0) scale(1); }
 
 .modal-head {
     position: sticky;
@@ -1123,7 +1116,7 @@ button { font-family: inherit; cursor: pointer; }
 .modal-body img {
     width: 100%;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     margin: 0.4rem 0 0.2rem;
     background: #fff;
 }
@@ -1153,13 +1146,14 @@ body.modal-open { overflow: hidden; }
 
 /* ---------- reveal on scroll ---------- */
 
-.reveal {
-    opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 0.6s ease, transform 0.6s ease;
-}
-
-.reveal.in { opacity: 1; transform: translateY(0); }
+.js .reveal--mask .feat-media { clip-path: inset(0 0 100% 0); }
+.js .reveal--mask .feat-body { opacity: 0; }
+.reveal--mask .feat-media { transition: clip-path 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.reveal--mask .feat-body { transition: opacity 0.4s ease 0.25s; }
+.js .reveal--mask.in .feat-media { clip-path: inset(0 0 0 0); }
+.js .reveal--mask.in .feat-body { opacity: 1; }
+.reveal--mask:nth-child(2) .feat-media, .reveal--mask:nth-child(2) .feat-body { transition-delay: 0.08s; }
+.reveal--mask:nth-child(3) .feat-media, .reveal--mask:nth-child(3) .feat-body { transition-delay: 0.16s; }
 
 /* ---------- focus / a11y ---------- */
 
@@ -1171,7 +1165,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .reveal { opacity: 1; transform: none; transition: none; }
+    .js .reveal--mask .feat-media { clip-path: none; }
+    .js .reveal--mask .feat-body { opacity: 1; }
     .hero .hero-eyebrow, .hero .hero-title, .hero .hero-role,
     .hero .hero-sub, .hero .hero-actions, .hero .driver-card, .hero .hero-hint {
         opacity: 1; transform: none; transition: none;

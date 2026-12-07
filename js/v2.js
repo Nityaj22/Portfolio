@@ -13,7 +13,7 @@
             ${body}
         </div>`;
 
-    /* ---------- 01 · Molson Coors ---------- */
+    /* ---------- 01, Molson Coors ---------- */
     projectData['molson-coors'] = {
         title: 'Forecasting the U.S. Alcohol Market — The Data Mine × Molson Coors',
         tags: ['Python', 'R', 'LASSO', 'SARIMAX', 'XGBoost', 'Forecasting'],
@@ -37,10 +37,10 @@
             step('06', 'What I learned',
                 `<p>On small data, the model matters less than the features and the honesty about uncertainty. Also: the drivers that made the forecast interesting — sugar content, behavioral trends — came from asking what <em>else</em> might explain the series, not from the standard macro list.</p>`) +
             step('07', 'Stack',
-                `<p>Python · R · LASSO · SARIMAX · XGBoost · matplotlib</p>`)
+                `<p>Python, R, LASSO, SARIMAX, XGBoost, matplotlib</p>`)
     };
 
-    /* ---------- 02 · Macro Regime Dashboard ---------- */
+    /* ---------- 02, Macro Regime Dashboard ---------- */
     projectData['macro-regime'] = {
         title: 'Macro Regime Dashboard',
         tags: ['Python', 'GMM', 'scikit-learn', 'FRED API', 'yfinance', 'pandas'],
@@ -60,10 +60,10 @@
             step('06', 'What I learned',
                 `<p>Feature engineering decided the outcome more than the model did. Raw levels produced garbage; year-over-year changes produced regimes that matched history. Also learned to trust BIC over intuition on cluster count — I expected three.</p>`) +
             step('07', 'Stack',
-                `<p>Python · scikit-learn (GaussianMixture) · FRED API · yfinance · pandas · matplotlib</p>`)
+                `<p>Python, scikit-learn (GaussianMixture), FRED API, yfinance, pandas, matplotlib</p>`)
     };
 
-    /* ---------- 03 · F1 Undercut Strategy ---------- */
+    /* ---------- 03, F1 Undercut Strategy ---------- */
     projectData['f1-undercut'] = {
         title: 'F1 Undercut Strategy Analysis',
         tags: ['Python', 'FastF1', 'pandas', 'matplotlib', 'seaborn'],
@@ -83,7 +83,7 @@
             step('06', 'What I learned',
                 `<p>Strategy under uncertainty reduces to one comparison: does the expected gain from acting now exceed the cost of waiting for better information? The undercut is a clean, measurable instance of it — and the same structure shows up in every allocation decision I've modeled since.</p>`) +
             step('07', 'Stack',
-                `<p>Python · FastF1 · pandas · matplotlib · seaborn</p>`)
+                `<p>Python, FastF1, pandas, matplotlib, seaborn</p>`)
     };
         /* ---------- URGC Tour Guide ---------- */
     if (typeof experienceData !== 'undefined') {

@@ -4,6 +4,11 @@
 // ============================================================
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('js');
+
+// sessionStorage can throw (private mode, blocked storage) — treat that as "not seen"
+function seen(key) { try { return sessionStorage.getItem(key) === '1'; } catch (e) { return false; } }
+function markSeen(key) { try { sessionStorage.setItem(key, '1'); } catch (e) { /* ignore */ } }
 
 // ============================================================
 // Start lights — five on, hold, lights out, away we go
@@ -13,21 +18,39 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
     const lights = document.querySelectorAll('.start-light');
     if (!hero) return;
 
-    if (reducedMotion || !lights.length) {
+    // Frequency of use: the sequence is a first-impression moment, not a toll on every visit
+    if (reducedMotion || !lights.length || seen('lightsDone')) {
         hero.classList.add('go');
         return;
     }
 
-    lights.forEach((l, i) => {
-        setTimeout(() => l.classList.add('on'), 380 + i * 340);
-    });
+    const box = document.getElementById('start-lights');
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'lights-skip';
+    skip.textContent = 'skip';
+    box.appendChild(skip);
+    box.classList.add('running');
 
-    // random-ish hold after the fifth light, like the real start procedure
-    const allOn = 380 + 5 * 340;
-    setTimeout(() => {
+    const timers = [];
+    lights.forEach((l, i) => timers.push(setTimeout(() => l.classList.add('on'), 200 + i * 180)));
+
+    let done = false;
+    function lightsOut() {
+        if (done) return;
+        done = true;
+        timers.forEach(clearTimeout);
         lights.forEach(l => l.classList.remove('on'));
         hero.classList.add('go');
-    }, allOn + 650);
+        box.classList.remove('running');
+        skip.remove();
+        markSeen('lightsDone');
+        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.removeEventListener(ev, lightsOut));
+    }
+
+    // all five on by ~1.1s, short hold, lights out
+    timers.push(setTimeout(lightsOut, 200 + 5 * 180 + 350));
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, lightsOut, { passive: true }));
 })();
 
 // ============================================================
@@ -98,14 +121,16 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
         let d = '';
         if (mode === 'rail') {
             const cx = w * 0.5, amp = Math.min(24, w * 0.22), wl = 340;
-            d = `M ${cx + amp * Math.sin(0)} 0`;
-            for (let y = 14; y <= h; y += 14) {
+            const top = 22, bottom = h - 16; // keep the car's nose and the flag inside the rail
+            d = `M ${cx + amp * Math.sin((top / wl) * Math.PI * 2)} ${top}`;
+            for (let y = top + 14; y <= bottom; y += 14) {
                 d += ` L ${cx + amp * Math.sin((y / wl) * Math.PI * 2)} ${y}`;
             }
         } else {
             const cy = h * 0.5, amp = 6, wl = 420;
-            d = `M 0 ${cy + amp * Math.sin(0)}`;
-            for (let x = 12; x <= w; x += 12) {
+            const left = 16, right = w - 14; // keep the car and the flag on screen
+            d = `M ${left} ${cy + amp * Math.sin((left / wl) * Math.PI * 2)}`;
+            for (let x = left + 12; x <= right; x += 12) {
                 d += ` L ${x} ${cy + amp * Math.sin((x / wl) * Math.PI * 2)}`;
             }
         }
@@ -275,7 +300,7 @@ const regimeData = {
         if (!r) return;
         detail.style.setProperty('--rg-active', r.color);
         detail.innerHTML = `
-            <h3>${r.name} · ${r.years}</h3>
+            <h3>${r.name}, ${r.years}</h3>
             <span class="rd-prob">${r.prob}</span>
             <p>${r.text}</p>
         `;
@@ -297,6 +322,7 @@ const regimeData = {
 // ============================================================
 (function initReveal() {
     const els = document.querySelectorAll('.reveal');
+    if (reducedMotion) { els.forEach(e => e.classList.add('in')); return; }
     if (!('IntersectionObserver' in window)) {
         els.forEach(e => e.classList.add('in'));
         return;
@@ -358,18 +384,62 @@ const modal = document.getElementById('modal');
 const modalTitle = document.getElementById('modal-title');
 const modalBody = document.getElementById('modal-body');
 
-function openModal(title, html) {
+const modalBox = modal ? modal.querySelector('.modal-box') : null;
+let modalOrigin = null;   // the card the modal grew out of
+let modalAnim = null;
+
+// FLIP: transform that maps the modal box onto the origin card's rectangle
+function boxToRect(rect) {
+    const b = modalBox.getBoundingClientRect();
+    return `translate(${rect.left - b.left}px, ${rect.top - b.top}px) scale(${rect.width / b.width}, ${rect.height / b.height})`;
+}
+
+function openModal(title, html, origin) {
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
+    modalBody.scrollTop = 0;
+    modalBox.scrollTop = 0;
+    modalOrigin = origin || null;
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
+
+    if (modalAnim) modalAnim.cancel();
+    if (!reducedMotion && modalBox.animate) {
+        const from = modalOrigin && modalOrigin.isConnected
+            ? boxToRect(modalOrigin.getBoundingClientRect())
+            : 'translateY(14px) scale(0.985)';
+        // under ~400ms keeps it feeling instant (Doherty threshold)
+        modalAnim = modalBox.animate(
+            [{ transform: from, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+            { duration: 300, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }
+        );
+    }
+    modal.querySelector('.modal-close').focus({ preventScroll: true });
 }
 
 function closeModal() {
-    modal.classList.remove('active');
-    modal.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('modal-open');
+    if (!modal.classList.contains('active')) return;
+    const finish = () => {
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+        if (modalOrigin && modalOrigin.isConnected) {
+            const btn = modalOrigin.querySelector('.project-more, .xp-more');
+            if (btn) btn.focus({ preventScroll: true });
+        }
+        modalAnim = null;
+    };
+    if (modalAnim) modalAnim.cancel();
+    if (!reducedMotion && modalBox.animate && modalOrigin && modalOrigin.isConnected) {
+        modalAnim = modalBox.animate(
+            [{ transform: 'none', opacity: 1 }, { transform: boxToRect(modalOrigin.getBoundingClientRect()), opacity: 0 }],
+            { duration: 220, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+        );
+        modalAnim.onfinish = () => { finish(); };
+    } else {
+        finish();
+    }
 }
 
 if (modal) {
@@ -588,7 +658,7 @@ const projectData = {
             <p>A full regime-classification pipeline that identifies which of four economic environments — Expansion, Slowdown, Stagflation, or Recession — the economy is in, across 352 months of Federal Reserve data (1996–2026), with a live dashboard showing the current regime and probability breakdown.</p>
             <h4>Regime timeline, 1996–2026</h4>
             <img src="assets/macro-regime.webp" alt="Regime timeline chart" loading="lazy">
-            <p class="img-caption">green = expansion · orange = slowdown · purple = stagflation · red = recession</p>
+            <p class="img-caption">green = expansion, orange = slowdown, purple = stagflation, red = recession</p>
             <h4>Method</h4>
             <ul>
                 <li>Gaussian Mixture Model with full covariance, n_init=10; BIC analysis to select regime count (tested 2–7)</li>
@@ -727,7 +797,7 @@ const projectData = {
         content: `
             <h4>Overview</h4>
             <p>Credit analysts still screen companies with the 1968 Altman Z-score, which in this data raises about 63 false alarms for every real bankruptcy. Our team of four built a machine-learning watch list that ranks public companies by next-year bankruptcy risk, using only each company's latest annual report, so analysts can review the right borrowers first.</p>
-            <p>QM 47400 Predictive Analytics, Mitch Daniels School of Business, Purdue · Group 22-002: Jeffrey Wan, Nitya Jhaveri, Christopher Weng, Kyle Cuson · Presented at the 2026 Fall Undergraduate Research Expo, Purdue (Nov 17, 2026).</p>
+            <p>QM 47400 Predictive Analytics, Mitch Daniels School of Business, Purdue. Group 22-002: Jeffrey Wan, Nitya Jhaveri, Christopher Weng, Kyle Cuson. Presented at the 2026 Fall Undergraduate Research Expo, Purdue (Nov 17, 2026).</p>
             <h4>Data and the problems in it</h4>
             <ul>
                 <li>78,682 annual reports from 8,971 NYSE/NASDAQ companies, 1999–2018 (Lombardo et al., 2022)</li>
@@ -737,7 +807,7 @@ const projectData = {
             </ul>
             <h4>Where the signal is</h4>
             <img src="assets/bankruptcy-signal.webp" alt="Univariate ROC-AUC of the top ten ratios, failure rate by Altman zone, and failing firms' median ratios in the years before failure" loading="lazy">
-            <p class="img-caption">market value / liabilities is the strongest single signal (0.81) · distress builds for years, then accelerates</p>
+            <p class="img-caption">market value / liabilities is the strongest single signal (0.81); distress builds for years, then accelerates</p>
             <h4>Method</h4>
             <ul>
                 <li>17 engineered features: Altman's five ratios, leverage and liquidity, profitability and coverage, size, and four momentum features capturing change since the previous report</li>
@@ -770,26 +840,32 @@ const projectData = {
 // ============================================================
 // Wire up modals
 // ============================================================
+function onCardClick(card, open) {
+    card.addEventListener('click', e => {
+        if (e.target.closest('a')) return;               // GitHub links etc. keep their own job
+        if (window.getSelection && String(window.getSelection()).length) return; // let people select text
+        open();
+    });
+}
+
 document.querySelectorAll('.xp').forEach(card => {
-    const btn = card.querySelector('.xp-more');
-    if (!btn) return;
-    btn.addEventListener('click', () => {
+    if (!card.querySelector('.xp-more')) return;
+    onCardClick(card, () => {
         const d = experienceData[card.dataset.experience];
-        if (d) openModal(d.title, d.content);
+        if (d) openModal(d.title, d.content, card);
     });
 });
 
 document.querySelectorAll('.project').forEach(card => {
-    const btn = card.querySelector('.project-more');
-    if (!btn) return;
-    btn.addEventListener('click', () => {
+    if (!card.querySelector('.project-more')) return;
+    onCardClick(card, () => {
         const d = projectData[card.dataset.project];
         if (!d) return;
         const tags = d.tags.map(t => `<span>${t}</span>`).join('');
         const gh = d.github
-            ? `<a class="link-btn modal-gh" href="${d.github}" target="_blank" rel="noopener"><i class="fab fa-github"></i> View on GitHub</a>`
+            ? `<a class="link-btn modal-gh" href="${d.github}" target="_blank" rel="noopener">View on GitHub</a>`
             : '';
-        openModal(d.title, `<div class="modal-tags">${tags}</div>${gh}${d.content}`);
+        openModal(d.title, `<div class="modal-tags">${tags}</div>${gh}${d.content}`, card);
     });
 });
 
@@ -804,8 +880,47 @@ document.querySelectorAll('.project').forEach(card => {
     window.addEventListener('scroll', () => {
         let current = '';
         sections.forEach(s => {
-            if (window.scrollY >= s.offsetTop - 160) current = s.id;
+            if (window.scrollY >= s.offsetTop - 160) current = s.dataset.nav || s.id;
         });
         links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === `#${current}`));
     }, { passive: true });
+})();
+
+// ============================================================
+// Copy email — pulse + icon crossfade to confirm
+// ============================================================
+(function initCopy() {
+    document.querySelectorAll('[data-copy]').forEach(btn => {
+        const wrap = btn.closest('.email-split');
+        const status = wrap ? wrap.querySelector('[data-copy-status]') : null;
+        let t;
+        btn.addEventListener('click', async () => {
+            const text = btn.dataset.copy;
+            let ok = false;
+            try {
+                await navigator.clipboard.writeText(text);
+                ok = true;
+            } catch (e) {
+                // fallback for browsers without the async clipboard API
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+                ta.remove();
+            }
+            if (!wrap) return;
+            if (status) status.textContent = ok ? 'Email copied' : 'Could not copy — email is ' + text;
+            if (!ok) return;
+            wrap.classList.remove('pulse');
+            void wrap.offsetWidth; // restart the animation on repeat clicks
+            wrap.classList.add('is-copied', 'pulse');
+            btn.setAttribute('aria-label', 'Email copied');
+            clearTimeout(t);
+            t = setTimeout(() => {
+                wrap.classList.remove('is-copied', 'pulse');
+                btn.setAttribute('aria-label', 'Copy email address');
+                if (status) status.textContent = '';
+            }, 1800);
+        });
+    });
 })();
