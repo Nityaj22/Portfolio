@@ -587,7 +587,7 @@ const projectData = {
             <h4>Overview</h4>
             <p>A full regime-classification pipeline that identifies which of four economic environments — Expansion, Slowdown, Stagflation, or Recession — the economy is in, across 352 months of Federal Reserve data (1996–2026), with a live dashboard showing the current regime and probability breakdown.</p>
             <h4>Regime timeline, 1996–2026</h4>
-            <img src="https://raw.githubusercontent.com/Nityaj22/AI_ML_Projects/main/Macro_Regime/outputs/charts/regime_timeline.png" alt="Regime timeline chart" loading="lazy">
+            <img src="assets/macro-regime.webp" alt="Regime timeline chart" loading="lazy">
             <p class="img-caption">green = expansion · orange = slowdown · purple = stagflation · red = recession</p>
             <h4>Method</h4>
             <ul>
@@ -597,9 +597,9 @@ const projectData = {
                 <li>Sector rotation: average monthly returns per ETF across 9 S&amp;P 500 sectors, by regime</li>
             </ul>
             <h4>Feature heatmap</h4>
-            <img src="https://raw.githubusercontent.com/Nityaj22/AI_ML_Projects/main/Macro_Regime/outputs/charts/regime_heatmap.png" alt="Feature heatmap" loading="lazy">
+            <img src="assets/macro-heatmap.webp" alt="Feature heatmap" loading="lazy">
             <h4>Sector rotation</h4>
-            <img src="https://raw.githubusercontent.com/Nityaj22/AI_ML_Projects/main/Macro_Regime/outputs/charts/sector_returns.png" alt="Sector returns by regime" loading="lazy">
+            <img src="assets/macro-sector-returns.webp" alt="Sector returns by regime" loading="lazy">
             <h4>Results</h4>
             <ul>
                 <li>Correctly identifies the 2008 crisis, 2020 COVID crash, and 2022 stagflation</li>
@@ -736,7 +736,7 @@ const projectData = {
                 <li><strong>Time drift:</strong> the split is chronological, never random — train 1999–2013, check 2014–16, and a 2017–18 test set that stayed locked until the final model was chosen</li>
             </ul>
             <h4>Where the signal is</h4>
-            <img src="assets/bankruptcy-signal.png" alt="Univariate ROC-AUC of the top ten ratios, failure rate by Altman zone, and failing firms' median ratios in the years before failure" loading="lazy">
+            <img src="assets/bankruptcy-signal.webp" alt="Univariate ROC-AUC of the top ten ratios, failure rate by Altman zone, and failing firms' median ratios in the years before failure" loading="lazy">
             <p class="img-caption">market value / liabilities is the strongest single signal (0.81) · distress builds for years, then accelerates</p>
             <h4>Method</h4>
             <ul>
