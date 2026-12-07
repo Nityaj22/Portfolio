@@ -404,7 +404,8 @@ function openModal(title, html, origin) {
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
 
-    if (modalAnim) modalAnim.cancel();
+    if (modalBox.getAnimations) modalBox.getAnimations().forEach(a => a.cancel());
+    modalAnim = null;
     if (!reducedMotion && modalBox.animate) {
         const from = modalOrigin && modalOrigin.isConnected
             ? boxToRect(modalOrigin.getBoundingClientRect())
@@ -436,7 +437,11 @@ function closeModal() {
             [{ transform: 'none', opacity: 1 }, { transform: boxToRect(modalOrigin.getBoundingClientRect()), opacity: 0 }],
             { duration: 220, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
         );
-        modalAnim.onfinish = () => { finish(); };
+        modalAnim.onfinish = () => {
+            const a = modalAnim;
+            finish();
+            if (a) a.cancel(); // drop the held "collapsed" frame so the next open starts clean
+        };
     } else {
         finish();
     }

@@ -379,3 +379,14 @@ details[open] > summary .chev { transform: translateY(15%) rotate(225deg); color
 @media (prefers-reduced-motion: reduce) {
     .email-split.pulse { animation: none; }
 }
+
+/* Hero status lines wait for lights out, like the rest of the hero */
+.hero-status {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.55s ease 0.3s, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 0.3s;
+}
+.hero.go .hero-status { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+    .hero .hero-status { opacity: 1; transform: none; transition: none; }
+}
